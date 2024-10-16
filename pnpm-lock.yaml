@@ -17,9 +17,6 @@ importers:
       reshadeck:
         specifier: 'link:'
         version: 'link:'
-      typescript-json-serializer:
-        specifier: ^6.0.1
-        version: 6.0.1
     devDependencies:
       '@rollup/plugin-commonjs':
         specifier: ^21.1.0
@@ -450,9 +447,6 @@ packages:
     resolution: {integrity: sha512-HFM8rkZ+i3zrV+4LQjwQ0W+ez98pApMGM3HUrN04j3CqzPOzl9nmP15Y8YXNm8QHGv/eacOVEjqhmWpkRV0NAw==}
     engines: {node: '>= 0.10'}
 
-  reflect-metadata@0.1.14:
-    resolution: {integrity: sha512-ZhYeb6nRaXCfhnndflDK8qI6ZQ/YcWZCISRAWICW9XYqMUwjZM9Z0DveWX/ABN01oxSHwVxKQmxeYZSsm0jh5A==}
-
   resolve@1.22.8:
     resolution: {integrity: sha512-oKWePCxqpd6FlLvGV1VU0x7bkPmmCNolxzjMf4NczoDnQcIWrAF+cPtZn5i6n+RfD2d9i0tzpKnG6Yk168yIyw==}
     hasBin: true
@@ -536,9 +530,6 @@ packages:
 
   tslib@2.4.0:
     resolution: {integrity: sha512-d6xOpEDfsi2CZVlPQzGeux8XMwLT9hssAsaPYExaQMuYskwb+x1x7J371tWlbBdWHroy99KnVB6qIkUbs5X3UQ==}
-
-  typescript-json-serializer@6.0.1:
-    resolution: {integrity: sha512-95UQOeV3V+WIx5+7dBZd6/pN+cQSsGXxIdDvPmYhkHYH6VrIgQ3DK+IM3ixKVjFwvch8LnWhIY3F/Zhp4bNfSA==}
 
   typescript@4.7.4:
     resolution: {integrity: sha512-C0WQT0gezHuw6AdY1M2jxUO83Rjf0HP7Sk1DtXj6j1EwkQNZrHAg2XPWlq62oqEhYvONq5pkC2Y9oPljWToLmQ==}
@@ -981,8 +972,6 @@ snapshots:
     dependencies:
       resolve: 1.22.8
 
-  reflect-metadata@0.1.14: {}
-
   resolve@1.22.8:
     dependencies:
       is-core-module: 2.13.1
@@ -1060,11 +1049,6 @@ snapshots:
       source-map-support: 0.5.21
 
   tslib@2.4.0: {}
-
-  typescript-json-serializer@6.0.1:
-    dependencies:
-      reflect-metadata: 0.1.14
-      tslib: 2.4.0
 
   typescript@4.7.4: {}
 

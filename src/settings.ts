@@ -1,78 +1,80 @@
-import {
-  JsonObject,
-  JsonProperty,
-  JsonSerializer,
-} from "typescript-json-serializer";
-import { DEFAULT_APP } from "./utils";
+import { useCallback, useMemo, useState } from "react";
 
-const SETTINGS_KEY = "reshadeck.settings";
+const SETTINGS_KEY = "reshadeck";
 
-const serializer = new JsonSerializer();
-
-@JsonObject()
-export class AppSetting {
-  @JsonProperty()
+export type AppSetting = {
   shader?: string;
-  @JsonProperty()
+}
+
+export type Settings = {
+  enabled: boolean;
+  perApp: Record<string, AppSetting>;
   screensaver?: string;
-
-  hasSettings(): boolean {
-    if (this.shader != undefined) return true;
-    return false;
-  }
 }
 
-@JsonObject()
-export class Settings {
-  @JsonProperty()
-  enabled: boolean = true;
-  @JsonProperty({ dataStructure: "dictionary", type: AppSetting })
-  perApp: { [appId: string]: AppSetting } = {};
-
-  ensureApp(appId: string): AppSetting {
-    if (!(appId in this.perApp)) {
-      this.perApp[appId] = new AppSetting();
-    }
-    return this.perApp[appId];
-  }
-
-  getShader(appId: string): string | null {
-    if (this.perApp[appId]?.shader != undefined)
-      return this.perApp[appId].shader!!;
-    if (this.perApp[DEFAULT_APP]?.shader != undefined)
-      return this.perApp[DEFAULT_APP].shader!!;
-    return null;
-  }
-
-  getScreensaver(appId: string): string | null {
-    if (this.perApp[appId]?.screensaver != undefined)
-      return this.perApp[appId].screensaver!!;
-    if (this.perApp[DEFAULT_APP]?.screensaver != undefined)
-      return this.perApp[DEFAULT_APP].screensaver!!;
-    return null;
-  }
-}
+const DEFAULT_APP_SETTINGS: AppSetting = {};
+const DEFAULT_SETTINGS: Settings = { enabled: false, perApp: { DEFAULT_APP: DEFAULT_APP_SETTINGS } };
 
 export function loadSettingsFromLocalStorage(): Settings {
   console.log("Reshadeck: Loading settings");
-  const settingsString = localStorage.getItem(SETTINGS_KEY) || "{}";
-  console.log(`Reshadeck: Loaded settings\n${settingsString}`);
-  const settingsJson = JSON.parse(settingsString);
   try {
-    const settings = serializer.deserializeObject(settingsJson, Settings);
-    console.log("Reshadeck: Settings loaded");
-    return settings || new Settings();
+    const settingsString = localStorage.getItem(SETTINGS_KEY);
+    const settings = settingsString ? JSON.parse(settingsString) : DEFAULT_SETTINGS;
+    console.log("Reshadeck: Settings loaded", settings);
+    return settings;
   } catch (e) {
     console.error(e);
-    return new Settings();
+    console.log("Reshadeck: Settings failed to load, using defaults");
+    return DEFAULT_SETTINGS;
   }
 }
 
 export function saveSettingsToLocalStorage(settings: Settings) {
   console.log("Reshadeck: Saving settings");
-  const settingsJson = serializer.serializeObject(settings) || {};
-  const settingsString = JSON.stringify(settingsJson);
+  const settingsString = JSON.stringify(settings);
   console.log(`Reshadeck: Saving stringified settings\n${settingsString}`);
   localStorage.setItem(SETTINGS_KEY, settingsString);
   console.log("Reshadeck: Settings saved");
+}
+
+export const useSettings = ({ onChange }: { onChange?: (newSettings: Settings) => void}) => {
+  const [settings, setSettings] = useState<Settings>(loadSettingsFromLocalStorage());
+
+  const set = useCallback((newSettings: Settings) => {
+    setSettings(newSettings);
+    saveSettingsToLocalStorage(newSettings);
+    onChange?.(newSettings);
+  }, [])
+
+  const setEnabled = (enabled: boolean) =>  set({ ...settings, enabled }); 
+
+  const getApp = (appid: string): AppSetting | undefined => settings.perApp[appid]; 
+
+  const setAppShader = (appid: string, shader: string) => {
+    const app = getApp(appid);
+    set({ ...settings, perApp: { ... settings.perApp, [appid]: { ...app, shader }}});
+  }
+
+  const setScreensaver = (screensaver: string) => set({ ...settings, screensaver });
+
+  const addAppOverride = (appid: string, shader?: string) => 
+    set({ ...settings, perApp: { ...settings.perApp, [appid]: DEFAULT_APP_SETTINGS }});
+  
+
+  const removeAppOverride = (appid: string) => {
+    const newPerApp = { ...settings.perApp };
+    delete newPerApp[appid];
+    set({ ...settings, perApp: newPerApp });
+  }
+
+  return useMemo(() => ({
+    enabled: settings.enabled,
+    screensaver: settings.screensaver,
+    setEnabled,
+    getApp,
+    setAppShader,
+    setScreensaver,
+    addAppOverride,
+    removeAppOverride,
+  }), [settings])
 }

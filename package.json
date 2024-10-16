@@ -42,8 +42,7 @@
   "dependencies": {
     "Shotty": "link:",
     "react-icons": "^4.4.0",
-    "reshadeck": "link:",
-    "typescript-json-serializer": "^6.0.1"
+    "reshadeck": "link:"
   },
   "pnpm": {
     "peerDependencyRules": {

@@ -1,18 +1,10 @@
-import os
-
-from click import get_app_dir
 import decky_plugin
 from pathlib import Path
-import json
-import os
 import subprocess
-import sys
 import shutil
-import time
-import asyncio
-import traceback
 
 logger = decky_plugin.logger
+logger.name = 'Reshadeck'
 
 destination_folder = decky_plugin.DECKY_USER_HOME + "/.local/share/gamescope/reshade/Shaders"
 shaders_folder = decky_plugin.DECKY_PLUGIN_DIR + "/shaders"
@@ -39,23 +31,31 @@ class Plugin:
     async def get_current_screensaver(self):
         return Plugin._current_screensaver
 
-    async def apply_shader(self, screensaver):
-        shader = Plugin._current if not screensaver else Plugin._current_screensaver
-        logger.info("Applying shader " + shader)
+    def _set_gamescope_effect(effect):
         try:
-            ret = subprocess.run([shaders_folder + "/set_shader.sh", shader], capture_output=True)
+            ret = subprocess.run(
+                [
+                    "xprop", "-root",
+                    "-f", "GAMESCOPE_RESHADE_EFFECT", "8u",
+                    "-set", "GAMESCOPE_RESHADE_EFFECT", effect,
+                ],
+                env={"DISPLAY": ":0"},
+                capture_output=True
+            )
             logger.info(ret)
+            return ret
         except Exception:
-            logger.exepction("apply screensaver")
+            logger.exception("Failed to set effect")
+
+    async def apply_shader(self, screensaver):
+        shader_name = Plugin._current if not screensaver else Plugin._current_screensaver
+        logger.info("Applying shader " + shader_name)
+        Plugin._set_gamescope_effect(shader_name)
 
     async def set_shader(self, shader_name):
         logger.info("Setting and applying shader " + shader_name)
-        try:
-            ret = subprocess.run([shaders_folder + "/set_shader.sh", shader_name], capture_output=True)
-            decky_plugin.logger.info(ret)
-            Plugin._current = shader_name
-        except Exception:
-            decky_plugin.logger.exepction("setting shader")
+        Plugin._set_gamescope_effect(shader_name)
+        Plugin._current = shader_name
 
     async def set_screensaver(self, shader_name):
         logger.info("Setting screensaver " + shader_name)
@@ -64,13 +64,14 @@ class Plugin:
     async def _main(self):
         try:
             Path(destination_folder).mkdir(parents=True, exist_ok=True)
+
             for item in Path(shaders_folder).glob("*.fx"):
                 try:
+                    logger.info(f"copy {item}")
                     shutil.copy(item, destination_folder)
                 except Exception:
-                    decky_plugin.logger.debug(f"could not copy {item}")
-            decky_plugin.logger.info("Initialized")
-            decky_plugin.logger.info(str(await Plugin.get_shader_list(self)))
-            await Plugin.apply_shader(self, False)
+                    logger.exception(f"could not copy {item}")
+            logger.info("Initialized")
+            logger.info(str(await Plugin.get_shader_list(self)))
         except Exception:
-            decky_plugin.logger.exepction("main")
+            logger.exception("main")
